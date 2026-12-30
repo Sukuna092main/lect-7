@@ -1,0 +1,65 @@
+Commands:
+  write CLIENT SERVER KEY VALUE
+  read CLIENT SERVER KEY
+  raw SERVER KEY
+  session CLIENT
+  status
+  tick COUNT
+  help
+  quit
+Servers: S1, S2, S3. Quote values containing spaces.
+Only tick advances simulated background replication time.
+proxy> [S1] APPLY S1:1 name='Alice' | vector=[1, 0, 0]
+[PROXY] WRITE ACK client=alice via S1 | V_write=[1, 0, 0]
+proxy> [RAW] S2: name=None | vector=[0, 0, 0]; bypassed proxy
+proxy> [PROXY] BLOCKED S2: local=[0, 0, 0], need=[1, 0, 0]
+[PROXY] FETCH S1:1 from S1 -> S2
+[S2] APPLY S1:1 name='Alice' | vector=[1, 0, 0]
+[PROXY] READ client=alice via S2: name='Alice' | vector=[1, 0, 0] | V_read=[1, 0, 0]
+proxy> alice {'V_read': [1, 0, 0], 'V_write': [1, 0, 0]}
+proxy> S1: vector=[1, 0, 0], data={'name': 'Alice'}, buffered=0
+S2: vector=[1, 0, 0], data={'name': 'Alice'}, buffered=0
+S3: vector=[0, 0, 0], data={}, buffered=0
+time=0, pending messages=2
+proxy> [NETWORK] time=5; delivering due updates
+[S3] APPLY S1:1 name='Alice' | vector=[1, 0, 0]
+proxy> S1: vector=[1, 0, 0], data={'name': 'Alice'}, buffered=0
+S2: vector=[1, 0, 0], data={'name': 'Alice'}, buffered=0
+S3: vector=[1, 0, 0], data={'name': 'Alice'}, buffered=0
+time=5, pending messages=0
+proxy> [S1] APPLY S1:2 name='Bob' | vector=[2, 0, 0]
+[PROXY] WRITE ACK client=bob via S1 | V_write=[2, 0, 0]
+proxy> [PROXY] READ client=alice via S1: name='Bob' | vector=[2, 0, 0] | V_read=[2, 0, 0]
+proxy> alice {'V_read': [2, 0, 0], 'V_write': [1, 0, 0]}
+proxy> [RAW] S3: name='Alice' | vector=[1, 0, 0]; bypassed proxy
+proxy> [PROXY] BLOCKED S3: local=[1, 0, 0], need=[2, 0, 0]
+[PROXY] FETCH S1:2 from S1 -> S3
+[S3] APPLY S1:2 name='Bob' | vector=[2, 0, 0]
+[PROXY] READ client=alice via S3: name='Bob' | vector=[2, 0, 0] | V_read=[2, 0, 0]
+proxy> [S2] APPLY S2:1 city='Hue' | vector=[1, 1, 0]
+[PROXY] WRITE ACK client=carol via S2 | V_write=[1, 1, 0]
+proxy> [RAW] S1: city=None | vector=[2, 0, 0]; bypassed proxy
+proxy> [PROXY] BLOCKED S1: local=[2, 0, 0], need=[1, 1, 0]
+[PROXY] FETCH S2:1 from S2 -> S1
+[S1] APPLY S2:1 city='Hue' | vector=[2, 1, 0]
+[PROXY] READ client=carol via S1: city='Hue' | vector=[2, 1, 0] | V_read=[2, 1, 0]
+proxy> carol {'V_read': [2, 1, 0], 'V_write': [1, 1, 0]}
+proxy> [NETWORK] time=10; delivering due updates
+[S2] APPLY S1:2 name='Bob' | vector=[2, 1, 0]
+[S3] APPLY S2:1 city='Hue' | vector=[2, 1, 0]
+proxy> S1: vector=[2, 1, 0], data={'name': 'Bob', 'city': 'Hue'}, buffered=0
+S2: vector=[2, 1, 0], data={'name': 'Bob', 'city': 'Hue'}, buffered=0
+S3: vector=[2, 1, 0], data={'name': 'Bob', 'city': 'Hue'}, buffered=0
+time=10, pending messages=0
+proxy> Commands:
+  write CLIENT SERVER KEY VALUE
+  read CLIENT SERVER KEY
+  raw SERVER KEY
+  session CLIENT
+  status
+  tick COUNT
+  help
+  quit
+Servers: S1, S2, S3. Quote values containing spaces.
+Only tick advances simulated background replication time.
+proxy> 
